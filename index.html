@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🌳 Family Tree Builder</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #ff9a9e, #fad0c4, #fbc2eb, #a1c4fd, #c2e9fb);
+      background-size: 300% 300%;
+      animation: gradientMove 10s ease infinite;
+      margin: 0;
+      padding: 20px;
+      text-align: center;
+      min-height: 100vh;
+    }
+    @keyframes gradientMove {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    h1 {
+      color: #2c3e50;
+      text-shadow: 1px 1px 2px #fff;
+    }
+    .control-box {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(6px);
+      padding: 20px;
+      border-radius: 16px;
+      display: inline-block;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      margin-bottom: 25px;
+    }
+    .control-box input, .control-box select {
+      padding: 8px;
+      width: 220px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      margin-right: 5px;
+      font-size: 15px;
+    }
+    .control-box button {
+      padding: 8px 14px;
+      border: none;
+      background: #4f46e5;
+      color: white;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 15px;
+      margin-right: 5px;
+    }
+    .control-box button:hover {
+      background: #3730a3;
+    }
+    .tree {
+      display: flex;
+      justify-content: center;
+      margin-top: 30px;
+      overflow-x: auto;
+      padding-bottom: 50px;
+    }
+    ul {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      padding-top: 20px;
+      margin: 0;
+    }
+    li {
+      list-style-type: none;
+      text-align: center;
+      position: relative;
+      padding: 20px 5px 0 5px;
+      transition: all 0.3s ease;
+    }
+    li::before, li::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: 50%;
+      border-top: 2px solid #666;
+      width: 50%;
+      height: 20px;
+    }
+    li::after {
+      right: auto;
+      left: 50%;
+      border-left: 2px solid #666;
+    }
+    li:only-child::before, li:only-child::after {
+      display: none;
+    }
+    li:first-child::before, li:last-child::after {
+      border: 0 none;
+    }
+    li:last-child::before {
+      border-right: 2px solid #666;
+      border-radius: 0 5px 0 0;
+    }
+    li:first-child::after {
+      border-radius: 5px 0 0 0;
+    }
+    ul ul::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      border-left: 2px solid #666;
+      width: 0;
+      height: 20px;
+    }
+    .member {
+      border: 2px solid #4f46e5;
+      display: inline-block;
+      padding: 10px 15px;
+      border-radius: 12px;
+      background: #ffffff;
+      position: relative;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.15);
+      transition: transform 0.2s, box-shadow 0.2s;
+      min-width: 110px;
+      font-weight: 500;
+    }
+    .member:hover {
+      transform: scale(1.05);
+      background: #f0f0ff;
+    }
+    .selected {
+      background: #e0e7ff;
+      box-shadow: 0 0 12px rgba(79,70,229,0.5);
+    }
+    .delete-btn {
+      background: #ef4444;
+      border: none;
+      color: white;
+      border-radius: 50%;
+      font-size: 10px;
+      width: 18px;
+      height: 18px;
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      cursor: pointer;
+    }
+    .delete-btn:hover {
+      background: #dc2626;
+    }
+    .edit-input {
+      border: none;
+      background: transparent;
+      font-size: 16px;
+      font-weight: 500;
+      text-align: center;
+      width: 100px;
+      outline: none;
+    }
+  </style>
+</head>
+<body>
+  <h1>🌈 Family Tree Builder</h1>
+  <div class="control-box">
+    <input type="text" id="memberName" placeholder="Enter member name">
+    <select id="addOption">
+      <option value="root">Add as top-level member</option>
+      <option value="child">Add under selected member</option>
+    </select>
+    <button onclick="addMember()">Add Member</button>
+    <button onclick="exportTree()">Export JSON</button>
+    <button onclick="resetTree()" style="background:#ef4444;">Reset Tree</button>
+  </div>
+  <div class="tree">
+    <ul id="tree-root"></ul>
+  </div>
+
+<script type="module">
+ // Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyBUhJWWmlhj009kqNYcgdVD61uYE-USg5c",
+  authDomain: "family-tree-76502.firebaseapp.com",
+  projectId: "family-tree-76502",
+  storageBucket: "family-tree-76502.firebasestorage.app",
+  messagingSenderId: "564681680479",
+  appId: "1:564681680479:web:bced3e301af52fe662ddea"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+
+  // Global variables
+  let tree = [];
+  let selectedNode = null;
+
+  // Load tree from Firebase
+  async function loadTree() {
+    const dbRef = ref(db);
+    const snapshot = await get(child(dbRef, 'familyTree'));
+    if (snapshot.exists()) {
+      tree = snapshot.val();
+    } else {
+      // Default example if nothing saved yet
+      tree = [
+        {
+          name: "Grandfather",
+          children: [
+            {
+              name: "Father",
+              children: [
+                { name: "Me", children: [] },
+                { name: "Sister", children: [] }
+              ]
+            },
+            {
+              name: "Uncle",
+              children: [
+                { name: "Cousin", children: [] }
+              ]
+            }
+          ]
+        }
+      ];
+      await saveTree();
+    }
+    renderTree();
+  }
+
+  async function saveTree() {
+    await set(ref(db, 'familyTree'), tree);
+  }
+
+  function renderTree() {
+    const root = document.getElementById("tree-root");
+    root.innerHTML = "";
+    tree.forEach(member => root.appendChild(createNode(member)));
+    saveTree(); // auto-save every time tree updates
+  }
+
+  function createNode(node) {
+    const li = document.createElement("li");
+    const memberDiv = document.createElement("div");
+    memberDiv.className = "member";
+
+    const nameInput = document.createElement("input");
+    nameInput.value = node.name;
+    nameInput.className = "edit-input";
+    nameInput.onchange = () => {
+      node.name = nameInput.value.trim();
+      saveTree();
+    };
+    memberDiv.appendChild(nameInput);
+
+    const delBtn = document.createElement("button");
+    delBtn.className = "delete-btn";
+    delBtn.textContent = "×";
+    delBtn.onclick = (e) => {
+      e.stopPropagation();
+      deleteNode(node);
+    };
+    memberDiv.appendChild(delBtn);
+
+    memberDiv.onclick = (e) => {
+      e.stopPropagation();
+      document.querySelectorAll(".member").forEach(m => m.classList.remove("selected"));
+      memberDiv.classList.add("selected");
+      selectedNode = node;
+    };
+
+    li.appendChild(memberDiv);
+
+    if (node.children && node.children.length > 0) {
+      const ul = document.createElement("ul");
+      node.children.forEach(child => ul.appendChild(createNode(child)));
+      li.appendChild(ul);
+    }
+    return li;
+  }
+
+  function addMember() {
+    const name = document.getElementById("memberName").value.trim();
+    const option = document.getElementById("addOption").value;
+    if (name === "") return alert("Please enter a name!");
+    const newMember = { name, children: [] };
+    if (option === "root" || !selectedNode) tree.push(newMember);
+    else selectedNode.children.push(newMember);
+    document.getElementById("memberName").value = "";
+    renderTree();
+  }
+
+  function deleteNode(node) {
+    function removeNode(list, target) {
+      for (let i = 0; i < list.length; i++) {
+        if (list[i] === target) {
+          list.splice(i, 1);
+          return true;
+        }
+        if (list[i].children && removeNode(list[i].children, target)) return true;
+      }
+      return false;
+    }
+    removeNode(tree, node);
+    selectedNode = null;
+    renderTree();
+  }
+
+  window.addMember = addMember;
+
+  // Start by loading from Firebase
+  loadTree();
+</script>
+</body>
+</html>
